@@ -1,0 +1,12 @@
+diff --git a/uxplay.cpp b/uxplay.cpp
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -3528,6 +3528,4 @@
+-#ifdef _WIN32    /*  use utf-8 terminal output; don't buffer stdout in WIN32 when debug_log = false */
++#ifdef _WIN32    /* Keep status messages timely when stdout is redirected to the GUI. */
+     SetConsoleOutputCP(CP_UTF8);
+-    if (!debug_log) {
+-        setbuf(stdout, NULL);
+-    }
++    setbuf(stdout, NULL);
+ #endif

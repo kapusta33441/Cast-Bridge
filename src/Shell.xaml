@@ -1,0 +1,178 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CastBridge" Width="980" Height="684" MinWidth="700" MinHeight="510" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Input}"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="15,10"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          <Border x:Name="Hover" CornerRadius="10" Opacity="0" Background="{DynamicResource Ink}" IsHitTestVisible="False"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".075"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".15"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <DockPanel Background="Transparent">
+          <Border x:Name="Track" DockPanel.Dock="Right" Width="42" Height="24" CornerRadius="12" Background="{DynamicResource Faint}">
+            <Ellipse x:Name="Knob" Height="18" Width="18" Fill="White" HorizontalAlignment="Left" Margin="3"/>
+          </Border>
+          <ContentPresenter VerticalAlignment="Center"/>
+        </DockPanel>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource Primary}"/><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="CaretBrush" Value="{DynamicResource Accent}"/><Setter Property="FontSize" Value="16"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Input}"/>
+      <Setter Property="MaxLength" Value="50"/><Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="TextBox">
+        <Border x:Name="Field" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="{DynamicResource Line}" CornerRadius="10" Padding="13,10">
+          <ScrollViewer x:Name="PART_ContentHost"/>
+        </Border>
+        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Border" x:Key="Card">
+      <Setter Property="CornerRadius" Value="21"/><Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+    </Style>
+    <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="14"/></Style>
+    <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontSize" Value="24"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  </Window.Resources>
+  <Viewbox Stretch="Uniform">
+    <Grid Width="960" Height="640" Background="{DynamicResource Base}">
+      <Grid Margin="36,0,36,30">
+        <Grid.RowDefinitions><RowDefinition Height="88"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel VerticalAlignment="Center">
+          <Image x:Name="Brand" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Margin="11,0,0,1" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" Text="CastBridge"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="Home" Margin="3,0" Padding="13,9" Background="Transparent"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M3 5 H21 V17 H3Z M9 21 H15 M12 17 V21"/></Canvas></Viewbox><TextBlock Margin="8,0,0,0" Tag="Приёмник|Receiver"/></StackPanel></Button>
+            <Button x:Name="Options" Margin="3,0" Padding="13,9" Background="Transparent"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M3 7H8 M12 7H21 M3 17H13 M17 17H21 M8 7A2 2 0 1 0 12 7A2 2 0 1 0 8 7 M13 17A2 2 0 1 0 17 17A2 2 0 1 0 13 17"/></Canvas></Viewbox><TextBlock Margin="8,0,0,0" Tag="Настройки|Settings"/></StackPanel></Button>
+            <Button x:Name="Diagnostics" Margin="3,0" Padding="13,9" Background="Transparent"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2 12 H6 L10 4 L14 20 L18 12 H22"/></Canvas></Viewbox><TextBlock Margin="8,0,0,0" Tag="Диагностика|Diagnostics"/></StackPanel></Button>
+          </StackPanel>
+        </DockPanel>
+        <Grid Grid.Row="1" x:Name="Main">
+          <Grid.RowDefinitions><RowDefinition Height="360"/><RowDefinition Height="20"/><RowDefinition/></Grid.RowDefinitions>
+          <Border Style="{StaticResource Card}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="455"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border CornerRadius="20,0,0,20">
+                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="{DynamicResource HeroA}"/><GradientStop Color="{DynamicResource HeroB}" Offset="1"/></LinearGradientBrush></Border.Background>
+                <Grid>
+                  <Grid Opacity=".12" ClipToBounds="True">
+                    <Ellipse Width="240" Height="240" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-130"/>
+                    <Ellipse Width="312" Height="312" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-130"/>
+                    <Ellipse Width="384" Height="384" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-130"/>
+                    <Ellipse Width="456" Height="456" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-130"/>
+                    <Ellipse Width="528" Height="528" Stroke="{DynamicResource Accent}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-130"/>
+                  </Grid>
+                  <ContentControl x:Name="Art" Margin="6,0,6,15" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20">
+                    <TextBlock Style="{StaticResource Sub}" Tag="Локальный IP|Local IP"/><TextBlock x:Name="Address" Margin="9,0,0,0" FontWeight="SemiBold"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Grid Grid.Column="1" Margin="32,28">
+                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="48"/><RowDefinition Height="44"/><RowDefinition Height="26"/><RowDefinition Height="49"/><RowDefinition/><RowDefinition Height="54"/></Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <Grid Width="20" Height="20" Margin="-5,0,6,0">
+                    <Ellipse x:Name="Halo" Opacity=".18"/><Ellipse x:Name="Dot" Width="9" Height="9"/>
+                  </Grid>
+                  <TextBlock x:Name="Status" FontSize="14" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </StackPanel>
+                <TextBlock Grid.Row="1" FontWeight="SemiBold" FontSize="29" VerticalAlignment="Center" Tag="Повтор экрана|Screen mirroring"/>
+                <TextBlock x:Name="Detail" Grid.Row="2" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="3" FontWeight="SemiBold" Tag="Имя приёмника|Receiver name"/>
+                <TextBox Grid.Row="4" x:Name="ReceiverName" VerticalAlignment="Top"/>
+                <TextBlock Grid.Row="5" x:Name="Validation" FontSize="12" Foreground="{DynamicResource Error}" VerticalAlignment="Center"/>
+                <Button Grid.Row="6" x:Name="Action" FontSize="16" Foreground="White" Background="{DynamicResource Primary}">
+                  <StackPanel Orientation="Horizontal"><Path x:Name="PlayIcon" VerticalAlignment="Center" Fill="White" Margin="0,0,10,0"/><TextBlock x:Name="ActionLabel"/></StackPanel>
+                </Button>
+              </Grid>
+            </Grid>
+          </Border>
+          <Border Grid.Row="2" Style="{StaticResource Card}" Padding="26,19,15,16">
+            <StackPanel>
+              <TextBlock FontSize="19" FontWeight="SemiBold" Tag="Как подключить iPhone|Connect your iPhone"/>
+              <UniformGrid Rows="1" Margin="0,19,0,0">
+                <Grid Margin="0,0,13,0"><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Width="39" Height="39" Background="{DynamicResource Tint}" CornerRadius="12" VerticalAlignment="Top" HorizontalAlignment="Left">
+<Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeLineJoin="Round" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2 8Q12 0 22 8 M5 12Q12 6 19 12 M8 16Q12 12 16 16 M11 20H13"/></Canvas></Viewbox></Border>
+<StackPanel Grid.Column="1"><TextBlock FontWeight="SemiBold" FontSize="15" Tag="Одна сеть|Same network"/><TextBlock Style="{StaticResource Sub}" Margin="0,5,0,0" Tag="Подключите iPhone к Wi-Fi того же роутера, что и ПК.|Connect iPhone to the same router as your PC via Wi-Fi."/></StackPanel></Grid>
+                <Grid Margin="0,0,13,0"><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Width="39" Height="39" Background="{DynamicResource Tint}" CornerRadius="12" VerticalAlignment="Top" HorizontalAlignment="Left">
+<Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeLineJoin="Round" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M4 4H20V9H4Z M4 14H10V20H4Z M14 14H20V20H14Z"/></Canvas></Viewbox></Border>
+<StackPanel Grid.Column="1"><TextBlock FontWeight="SemiBold" FontSize="15" Tag="Пункт управления|Control Center"/><TextBlock Style="{StaticResource Sub}" Margin="0,5,0,0" Tag="Откройте его на iPhone и нажмите «Повтор экрана».|Open Control Center and tap Screen Mirroring."/></StackPanel></Grid>
+                <Grid Margin="0,0,13,0"><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Width="39" Height="39" Background="{DynamicResource Tint}" CornerRadius="12" VerticalAlignment="Top" HorizontalAlignment="Left">
+<Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Stroke="{DynamicResource Accent}" StrokeLineJoin="Round" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M7 14H3V4H17V8 M7 9H21V20H7Z M11 14L13 16L17 12"/></Canvas></Viewbox></Border>
+<StackPanel Grid.Column="1"><TextBlock FontWeight="SemiBold" FontSize="15" Tag="Выберите приёмник|Select the receiver"/><TextBlock Style="{StaticResource Sub}" Margin="0,5,0,0" Tag="Найдите в списке имя, указанное выше.|Choose the name shown above from the list."/></StackPanel></Grid>
+              </UniformGrid>
+            </StackPanel>
+          </Border>
+        </Grid>
+        <Grid Grid.Row="1" x:Name="Preferences" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Border Style="{StaticResource Card}" Padding="26">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Title}" Tag="Основные|General" Margin="0,0,0,20"/>
+              <TextBlock Tag="Имя приёмника|Receiver name" Margin="0,0,0,8"/>
+              <TextBox x:Name="SettingsName"/>
+              <TextBlock x:Name="SettingsHint" FontSize="12" Margin="0,6,0,14" Foreground="{DynamicResource Muted}"/>
+              <TextBlock Tag="Оформление|Appearance" Margin="0,0,0,8"/>
+              <UniformGrid Rows="1" Background="{DynamicResource Input}"><Button x:Name="Theme0" Padding="6,9" FontSize="13" Tag="Светлая|Light"/><Button x:Name="Theme1" Padding="6,9" FontSize="13" Tag="Тёмная|Dark"/><Button x:Name="Theme2" Padding="6,9" FontSize="13" Tag="Системная|System"/></UniformGrid>
+              <TextBlock Tag="Язык|Language" Margin="0,18,0,8"/>
+              <UniformGrid Rows="1" Background="{DynamicResource Input}"><Button x:Name="Lang0" Padding="6,9" FontSize="13" Tag="Русский"/><Button x:Name="Lang1" Padding="6,9" FontSize="13" Tag="English"/></UniformGrid>
+              <Border Height="1" Margin="0,22,0,7" Background="{DynamicResource Line}"/>
+              <CheckBox x:Name="Login" Tag="Запуск вместе с Windows|Launch at sign-in" Margin="0,11"/>
+              <CheckBox x:Name="Tray" Tag="Сворачивать в трей|Minimize to tray" Margin="0,11"/>
+              <CheckBox x:Name="Auto" Tag="Запускать приёмник автоматически|Start receiver on launch" Margin="0,11"/>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Style="{StaticResource Card}" Padding="26">
+            <Grid>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Title}" Tag="Трансляция|Streaming" Margin="0,0,0,20"/>
+                <StackPanel x:Name="StreamControls">
+                  <DockPanel Margin="0,8,0,8"><TextBlock Width="164" VerticalAlignment="Center" Tag="Разрешение|Resolution"/><UniformGrid Rows="1" Background="{DynamicResource Input}"><Button x:Name="Size0" Padding="6,9" FontSize="13" Tag="720p"/><Button x:Name="Size1" Padding="6,9" FontSize="13" Tag="1080p"/><Button x:Name="Size2" Padding="6,9" FontSize="13" Tag="1440p"/></UniformGrid></DockPanel>
+                  <DockPanel Margin="0,8,0,8"><TextBlock Width="164" VerticalAlignment="Center" Tag="Кадров в секунду|Frame rate"/><UniformGrid Rows="1" Background="{DynamicResource Input}"><Button x:Name="Fps0" Padding="6,9" FontSize="13" Tag="30"/><Button x:Name="Fps1" Padding="6,9" FontSize="13" Tag="60"/></UniformGrid></DockPanel>
+                  <CheckBox x:Name="Audio" Tag="Передавать звук|Receive audio" Margin="0,11"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Sub}" Margin="0,14,0,0" Tag="Это максимальные значения, запрашиваемые у iPhone. Фактическое качество зависит от устройства и сети.|These limits are requested from iPhone. Actual quality depends on the device and network."/>
+                <TextBlock x:Name="Saved" TextWrapping="Wrap" Margin="0,22,0,0" Foreground="{DynamicResource Accent}"/>
+              </StackPanel>
+              <Button VerticalAlignment="Bottom" x:Name="Reset" Tag="Сбросить настройки|Reset settings"/>
+            </Grid>
+          </Border>
+        </Grid>
+        <Border Grid.Row="1" Style="{StaticResource Card}" x:Name="Logs" Visibility="Collapsed" Padding="25">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top">
+              <TextBlock Style="{StaticResource Title}" Tag="Диагностика|Diagnostics"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="Copy" Tag="Копировать|Copy"/>
+                <Button x:Name="Clear" Tag="Очистить|Clear" Margin="9,0"/>
+                <Button x:Name="Export" Tag="Экспорт .txt|Export .txt"/>
+              </StackPanel>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" x:Name="Health" TextWrapping="Wrap" Margin="0,18,0,12"/>
+            <TextBlock DockPanel.Dock="Bottom" x:Name="Feedback" Style="{StaticResource Sub}" Margin="0,10,0,0"/>
+            <Border Background="{DynamicResource Input}" CornerRadius="12" Padding="11">
+              <RichTextBox x:Name="Journal" IsReadOnly="True" IsDocumentEnabled="False" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}" FontFamily="Consolas" FontSize="13" VerticalScrollBarVisibility="Auto"/>
+            </Border>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </Viewbox>
+</Window>

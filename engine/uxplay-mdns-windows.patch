@@ -1,0 +1,152 @@
+diff --git a/lib/mdnsd/mdnsd.c b/lib/mdnsd/mdnsd.c
+index 97a1ba6..1322980 100644
+--- a/lib/mdnsd/mdnsd.c
++++ b/lib/mdnsd/mdnsd.c
+@@ -1,5 +1,6 @@
+ /**
+  *  Copyright (C) 2026  kgbook
++ *  Modified 2026-12-19 to select the Windows default route and mDNS source address.
+  *
+  *  This library is free software; you can redistribute it and/or
+  *  modify it under the terms of the GNU Lesser General Public
+@@ -24,6 +25,9 @@
+ 
+ #include "../compat.h"
+ #include "mdnsd.h"
++#ifdef _WIN32
++#include <mswsock.h>
++#endif
+ 
+ #define MDNS_ADDR4 "224.0.0.251"
+ #define MDNS_ADDR6 "ff02::fb"
+@@ -60,6 +64,7 @@ struct mdnsd_s {
+     mdnsd_service_t raop;
+ 
+     uint32_t ipv4_addr;
++    unsigned int ipv4_ifindex;
+     unsigned char ipv6_addr[16];
+     unsigned int ipv6_scope_id;
+     int sock_fd4;
+@@ -345,10 +350,14 @@ static int mdns_query_type_matches(uint16_t query_type, uint16_t record_type)
+     return query_type == record_type || query_type == DNS_TYPE_ANY;
+ }
+ 
+-static uint32_t mdns_get_default_ipv4(void)
++static uint32_t mdns_get_default_ipv4(unsigned int *ifindex)
+ {
+     uint32_t addr = 0;
++    *ifindex = 0;
+ #ifdef _WIN32
++    ULONG route_size = 0;
++    PMIB_IPFORWARDTABLE routes = NULL;
++    DWORD best_metric = MAXDWORD;
+     ULONG buflen = 15000;
+     PIP_ADAPTER_ADDRESSES pAddresses = NULL;
+     DWORD dwRetVal = 0;
+@@ -367,6 +376,14 @@ static uint32_t mdns_get_default_ipv4(void)
+         dwRetVal = GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_GATEWAYS, NULL, pAddresses, &buflen);
+     }
+     
++    if (GetIpForwardTable(NULL, &route_size, FALSE) == ERROR_INSUFFICIENT_BUFFER) {
++        routes = (PMIB_IPFORWARDTABLE) malloc(route_size);
++        if (routes && GetIpForwardTable(routes, &route_size, FALSE) != NO_ERROR) {
++            free(routes);
++            routes = NULL;
++        }
++    }
++
+     if (dwRetVal == NO_ERROR) {
+         PIP_ADAPTER_ADDRESSES pCurr = pAddresses;
+         while (pCurr) {
+@@ -381,13 +398,27 @@ static uint32_t mdns_get_default_ipv4(void)
+                 
+                 if (pCurr->FirstUnicastAddress != NULL) {
+                     struct sockaddr_in *sockaddr_ipv4 = (struct sockaddr_in *)pCurr->FirstUnicastAddress->Address.lpSockaddr;
+-                    addr = sockaddr_ipv4->sin_addr.s_addr;
+-                    break; 
++                    if (!addr) { /* Keep the first eligible adapter as a fallback. */
++                        addr = sockaddr_ipv4->sin_addr.s_addr;
++                        *ifindex = pCurr->IfIndex;
++                    }
++                    /* Adapter order can prefer a VPN even if its default route is worse. */
++                    for (DWORD i = 0; routes && i < routes->dwNumEntries; i++) {
++                        const MIB_IPFORWARDROW *route = &routes->table[i];
++                        if (route->dwForwardDest == 0 && route->dwForwardMask == 0 &&
++                            route->dwForwardIfIndex == pCurr->IfIndex &&
++                            route->dwForwardMetric1 < best_metric) {
++                            best_metric = route->dwForwardMetric1;
++                            addr = sockaddr_ipv4->sin_addr.s_addr;
++                            *ifindex = pCurr->IfIndex;
++                        }
++                    }
+                 }
+             }
+             pCurr = pCurr->Next;
+         }
+     }
++    free(routes);
+     free(pAddresses);
+ #else    
+     int fd;
+@@ -500,7 +531,17 @@ static int mdns_open_socket4(uint32_t iface_addr)
+     if (iface_addr) {
+         struct in_addr iface;
+         iface.s_addr = iface_addr;
++#ifdef _WIN32
++        if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, (const char *) &iface, sizeof(iface)) == -1) {
++            int error = SOCKET_GET_ERROR();
++            fprintf(stderr, "mDNS failed to select IPv4 interface %s: %d\n", inet_ntoa(iface), error);
++            CLOSESOCKET(fd);
++            return -error;
++        }
++        fprintf(stderr, "mDNS IPv4 interface: %s\n", inet_ntoa(iface));
++#else
+         setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, (const char *) &iface, sizeof(iface));
++#endif
+     }
+ 
+     memset(&addr, 0, sizeof(addr));
+@@ -721,6 +762,34 @@ static void mdns_send_packet4(mdnsd_t *mdnsd, const mdns_packet_t *packet,
+         inet_pton(AF_INET, MDNS_ADDR4, &addr.sin_addr);
+     }
+ 
++#ifdef _WIN32
++    if (mdnsd->ipv4_ifindex) {
++        WSABUF data = { (ULONG) packet->length, (CHAR *) packet->bytes };
++        union {
++            WSACMSGHDR alignment;
++            CHAR bytes[WSA_CMSG_SPACE(sizeof(IN_PKTINFO))];
++        } control = {0};
++        WSAMSG msg = {0};
++        DWORD sent = 0;
++        msg.name = (struct sockaddr *) &addr;
++        msg.namelen = sizeof(addr);
++        msg.lpBuffers = &data;
++        msg.dwBufferCount = 1;
++        msg.Control.buf = control.bytes;
++        msg.Control.len = sizeof(control.bytes);
++        WSACMSGHDR *header = WSA_CMSG_FIRSTHDR(&msg);
++        header->cmsg_level = IPPROTO_IP;
++        header->cmsg_type = IP_PKTINFO;
++        header->cmsg_len = WSA_CMSG_LEN(sizeof(IN_PKTINFO));
++        IN_PKTINFO *source = (IN_PKTINFO *) WSA_CMSG_DATA(header);
++        source->ipi_addr.s_addr = mdnsd->ipv4_addr;
++        source->ipi_ifindex = mdnsd->ipv4_ifindex;
++        if (WSASendMsg(mdnsd->sock_fd4, &msg, 0, &sent, NULL, NULL) == SOCKET_ERROR) {
++            fprintf(stderr, "mDNS IPv4 send failed: %d\n", SOCKET_GET_ERROR());
++        }
++        return;
++    }
++#endif
+     sendto(mdnsd->sock_fd4, (const char *) packet->bytes, (int) packet->length, 0,
+            (struct sockaddr *) &addr, sizeof(addr));
+ }
+@@ -1035,7 +1104,7 @@ int mdnsd_start(mdnsd_t *mdnsd)
+     int error4 = 0;
+     int error6 = 0;
+ 
+-    mdnsd->ipv4_addr = mdns_get_default_ipv4();
++    mdnsd->ipv4_addr = mdns_get_default_ipv4(&mdnsd->ipv4_ifindex);
+     mdns_get_default_ipv6(mdnsd->ipv6_addr, &mdnsd->ipv6_scope_id);
+ 
+     mdnsd->sock_fd4 = mdns_open_socket4(mdnsd->ipv4_addr);
