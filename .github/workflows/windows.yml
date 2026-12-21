@@ -1,0 +1,63 @@
+name: Windows
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test
+        shell: powershell
+        run: .\Build.cmd
+      - uses: msys2/setup-msys2@v2
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make perl diffutils curl tar
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-libplist mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad mingw-w64-ucrt-x86_64-gst-libav
+      - name: Prepare Inno Setup compiler
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: powershell
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'inno.exe'
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile $file
+          $sig = Get-AuthenticodeSignature $file
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Pyrsys B.V.') { throw 'Invalid Inno Setup signature' }
+          $dir = Join-Path $env:RUNNER_TEMP 'inno'
+          $p = Start-Process $file -ArgumentList @('/PORTABLE=1','/VERYSILENT','/CURRENTUSER','/NORESTART',('/DIR="' + $dir + '"')) -Wait -PassThru
+          if ($p.ExitCode) { throw 'Compiler preparation failed' }
+          "INNO_COMPILER=$dir\ISCC.exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Prepare and package local runtime
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: msys2 {0}
+        run: |
+          bash engine/setup-uxplay.sh
+          ./Build.cmd -Release
+      - name: Retain release artifacts for review
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CastBridge-win-x64
+          if-no-files-found: error
+          path: |
+            dist/*-portable.zip
+            dist/*-source.zip
+            dist/*-setup.exe
+            dist/SHA256SUMS.txt
+
