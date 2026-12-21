@@ -33,7 +33,7 @@ Close older versions first. Windows may request firewall access again for the ne
 
 Connect the phone to the same router as your PC. The PC may use Ethernet. Click **Start**, wait for **Waiting for connection**, then open **Control Center → Screen Mirroring** on iPhone and tap the receiver name. End the session with **Stop Mirroring** on the phone or **Stop** on the PC. Closing CastBridge ends reception. If enabled, minimizing leaves the app running in the tray.
 
-Use a trusted network. This configuration accepts connections without a PIN. If prompted, allow the UxPlay executable on the trusted network. [Apple mirroring instructions](https://support.apple.com/102661)
+Use a trusted network. This configuration accepts connections without a PIN. If prompted, allow the UxPlay executable on the trusted network. [Apple mirroring instructions](https://support.apple.com/102661).
 
 ## Troubleshooting
 
